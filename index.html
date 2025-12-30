@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NASA Space Information</title>
+
+<style>
+body{margin:0;font-family:Arial;background:#eef2f7}
+header{background:#0b3d91;color:#fff;padding:20px;text-align:center}
+#loading{height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.spinner{width:50px;height:50px;border:6px solid #ccc;border-top:6px solid #0b3d91;border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hidden{display:none}
+#content{padding:15px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:15px}
+.card{background:#fff;border-radius:12px;padding:12px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.card img{width:100%;height:200px;object-fit:cover;border-radius:10px}
+.card h3{margin:8px 0 6px;font-size:16px}
+.card p{font-size:14px;color:#333}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>NASA Space Information</h1>
+  <p>30+ Informasi Asli dari NASA Image Library</p>
+</header>
+
+<div id="loading">
+  <div class="spinner"></div>
+  <p id="cd">Loading 10s...</p>
+</div>
+
+<div id="content" class="hidden"></div>
+
+<script>
+const content = document.getElementById("content");
+const loading = document.getElementById("loading");
+const cd = document.getElementById("cd");
+
+let t = 10;
+const timer = setInterval(() => {
+  cd.innerText = "Loading " + t + "s...";
+  t--;
+  if (t < 0) {
+    clearInterval(timer);
+    loading.style.display = "none";
+    content.classList.remove("hidden");
+    loadNASA();
+  }
+}, 1000);
+
+async function loadNASA(){
+  try{
+    const res = await fetch(
+      "https://images-api.nasa.gov/search?q=space&media_type=image&page_size=50"
+    );
+    const json = await res.json();
+    const items = json.collection.items;
+
+    let count = 0;
+    content.innerHTML = "";
+
+    for(let i=0;i<items.length && count<30;i++){
+      const item = items[i];
+      if(!item.links || !item.data) continue;
+
+      const img = item.links[0].href;
+      const info = item.data[0];
+
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <img src="${img}">
+        <h3>${info.title || "NASA Image"}</h3>
+        <p>${info.description || "No description available."}</p>
+      `;
+      content.appendChild(card);
+      count++;
+    }
+
+  }catch(e){
+    content.innerHTML = "<p style='padding:20px'>Gagal memuat data NASA.</p>";
+  }
+}
+</script>
+
+</body>
+</html>
